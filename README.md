@@ -1,0 +1,10 @@
+# Speed Check
+
+Internet speed test (ping, jitter, download, upload) that runs in the browser.
+Part of [Jugaad Box](https://github.com/santoshkrsah/Jugaad-Box).
+
+- Measures against Cloudflare's public speed servers
+  (`speed.cloudflare.com/__down` and `__up`), so the web host's own speed and
+  limits do not affect the result.
+- Time and data limits are in `LIMITS` at the top of `speed.js`.
+- The dark/light button and footer come from `../theme.js` in the Jugaad Box repo.

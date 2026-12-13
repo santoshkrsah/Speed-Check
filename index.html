@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Speed Check</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="../theme.js"></script>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1b1f2a; --muted:#6b7280; --line:#e5e7eb; --brand:#4f46e5; --on-brand:#fff; --ok:#059669; }
+  :root[data-theme="dark"] { --bg:#0f1117; --card:#181b24; --ink:#e8eaf0; --muted:#9097a5; --line:#2a2e3a; --brand:#818cf8; --on-brand:#0f1117; --ok:#34d399; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header, main { max-width:1280px; margin:0 auto; padding-inline:16px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:12px; padding-bottom:12px; font-weight:700; font-size:18px; }
+  header div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  header a { color:var(--muted); text-decoration:none; font-weight:500; font-size:14px; margin-right:6px; }
+  main { padding-bottom:40px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .dial { text-align:center; }
+  .dial svg { display:block; width:100%; max-width:340px; margin:0 auto; }
+  .track, #arc { fill:none; stroke-width:18; stroke-linecap:round; }
+  .track { stroke:var(--line); }
+  #arc { stroke:var(--brand); stroke-dasharray:377; stroke-dashoffset:377; transition:stroke-dashoffset .2s linear; }
+  #needle { stroke:var(--ink); stroke-width:4; stroke-linecap:round; transform-origin:150px 150px; transition:transform .2s linear; }
+  .dial text { fill:var(--muted); font-size:11px; text-anchor:middle; }
+  #live { font-size:52px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .unit, .note, #phase { color:var(--muted); }
+  #phase { margin:4px 0 14px; }
+  #start { font:inherit; font-weight:700; font-size:18px; min-width:180px; padding:13px 28px; border:0; border-radius:99px; background:var(--brand); color:var(--on-brand); cursor:pointer; }
+  .bar { height:4px; margin-top:16px; background:var(--line); border-radius:9px; overflow:hidden; }
+  #progress { height:100%; width:0; background:var(--brand); }
+  .note { font-size:13px; margin:10px 0 0; }
+  .side { display:grid; gap:12px; }
+  .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .metric { padding:14px; }
+  .metric.active { border-color:var(--brand); }
+  .metric span { display:block; color:var(--muted); font-size:13px; }
+  .metric b { font-size:30px; font-variant-numeric:tabular-nums; margin-right:4px; }
+  .metric small { color:var(--muted); }
+  #checks { list-style:none; padding:0; margin:0 0 10px; display:grid; gap:4px; }
+  #checks .yes { color:var(--ok); }
+  #checks .no { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; text-align:right; }
+  th, td { padding:6px 4px; border-top:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; border-top:0; }
+  th:first-child, td:first-child { text-align:left; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+  #clear { font:inherit; font-size:13px; background:none; border:1px solid var(--line); border-radius:8px; color:var(--muted); padding:4px 10px; cursor:pointer; }
+  @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:560px) { header, main { padding-inline:10px; } .card { padding:14px; } .metric b { font-size:26px; } }
+</style>
+</head>
+<body>
+<header><div><a href="../">← All tools</a><img src="favicon.svg" alt="" width="22" height="22">Speed Check</div><span data-theme-slot></span></header>
+<main>
+  <section class="card dial">
+    <svg viewBox="0 0 300 180" aria-hidden="true">
+      <path class="track" d="M30 150A120 120 0 0 1 270 150"/>
+      <path id="arc" d="M30 150A120 120 0 0 1 270 150"/>
+      <line id="needle" x1="150" y1="150" x2="150" y2="82"/>
+      <circle cx="150" cy="150" r="9" fill="currentColor"/>
+      <text x="30" y="174">0</text><text x="102" y="74">9</text><text x="150" y="62">30</text><text x="198" y="74">100</text><text x="270" y="174">1000</text>
+    </svg>
+    <div><span id="live">0.00</span> <span class="unit">Mbps</span></div>
+    <div id="phase" role="status">Ready</div>
+    <button type="button" id="start">Start</button>
+    <div class="bar"><div id="progress"></div></div>
+    <p class="note" id="message" role="status"></p>
+    <p class="note">One test takes about 20 seconds and can use up to 200 MB of data, so take care on a mobile plan.</p>
+  </section>
+
+  <div class="side">
+    <div class="metrics">
+      <div class="card metric" data-part="down"><span>↓ Download</span><b id="down">–</b><small>Mbps</small></div>
+      <div class="card metric" data-part="up"><span>↑ Upload</span><b id="up">–</b><small>Mbps</small></div>
+      <div class="card metric" data-part="ping"><span>Ping (delay)</span><b id="ping">–</b><small>ms</small></div>
+      <div class="card metric" data-part="ping"><span>Jitter (steadiness)</span><b id="jitter">–</b><small>ms</small></div>
+    </div>
+
+    <section class="card" id="verdict" hidden>
+      <h2 id="verdictTitle"></h2>
+      <ul id="checks"></ul>
+      <p class="note" id="perSecond"></p>
+    </section>
+
+    <section class="card" id="history" hidden>
+      <div class="head"><h2>Your last tests</h2><button type="button" id="clear">Clear</button></div>
+      <table><thead><tr><th>When</th><th>↓ Mbps</th><th>↑ Mbps</th><th>Ping</th></tr></thead><tbody id="rows"></tbody></table>
+    </section>
+
+    <p class="note">The test runs against Cloudflare's speed servers, so Cloudflare sees your IP address, as any website you open does. Past results are saved only in this browser.</p>
+  </div>
+</main>
+<script src="speed.js"></script>
+</body>
+</html>
