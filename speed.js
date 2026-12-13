@@ -128,7 +128,7 @@ function verdict(r) {
     item.textContent = `${ok ? '✓' : '✗'} ${name}`;
     $('checks').append(item);
   }
-  $('perSecond').textContent = `At this speed you can download about ${format(r.down / 8)} MB every second.`;
+  $('perSecond').textContent = `At this speed you can download about ${format(r.down / 8)} MB and upload about ${format(r.up / 8)} MB every second.`;
   $('verdict').hidden = false;
 }
 
@@ -139,7 +139,7 @@ function showHistory(list = history_()) {
   for (const r of list) {
     const row = document.createElement('tr');
     const when = new Date(r.time).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    for (const text of [when, format(r.down), format(r.up), r.ping.toFixed(0)]) {
+    for (const text of [when, format(r.down), format(r.up), r.ping.toFixed(0) + ' ms']) {
       const cell = document.createElement('td');
       cell.textContent = text;
       row.append(cell);
