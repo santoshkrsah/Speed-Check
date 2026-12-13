@@ -144,6 +144,11 @@ function showHistory(list = history_()) {
       cell.textContent = text;
       row.append(cell);
     }
+    if (r.provider) {
+      const small = document.createElement('small');
+      small.textContent = r.provider;
+      row.firstChild.append(small);
+    }
     $('rows').append(row);
   }
 }
@@ -153,6 +158,44 @@ function remember(result) {
   showHistory(list);
 }
 
+/* ---------- Internet provider ---------- */
+
+// Everyday names for the registered company names of Indian providers.
+const PROVIDERS = [
+  [/\bjio\b/i, 'Jio'], [/bharti|airtel/i, 'Airtel'], [/vodafone|idea/i, 'Vi'], [/\bbsnl\b|bharat sanchar|national internet backbone/i, 'BSNL'],
+  [/mahanagar telephone/i, 'MTNL'], [/atria convergence/i, 'ACT Fibernet'], [/hathway/i, 'Hathway'], [/tata (play|sky)/i, 'Tata Play Fiber'], [/excitel/i, 'Excitel'],
+];
+
+// Asks the speed server which provider this connection comes from. The test
+// works without it, so any failure just leaves the card hidden.
+async function findProvider(signal) {
+  try {
+    const response = await fetch(SERVER + '/meta', { signal, cache: 'no-store' });
+    if (!response.ok) return '';
+    const meta = await response.json();
+    const company = String(meta.asOrganization || '');
+    const name = PROVIDERS.find(([pattern]) => pattern.test(company))?.[1] || company;
+    $('provider').textContent = name || 'Unknown';
+    ip = String(meta.clientIp || '');
+    hideIp();
+    $('network').hidden = !name && !ip;
+    return name;
+  } catch { return ''; }
+}
+
+// The IP address stays hidden until asked for, so a shared screenshot does not reveal it.
+let ip = '';
+function hideIp() {
+  $('ip').textContent = 'Hidden';
+  $('showIp').textContent = 'Show IP';
+  $('showIp').hidden = !ip;
+}
+$('showIp').onclick = () => {
+  if ($('showIp').textContent !== 'Show IP') return hideIp();
+  $('ip').textContent = ip;
+  $('showIp').textContent = 'Hide IP';
+};
+
 async function runTest() {
   if (running) return running.abort();
   running = new AbortController();
@@ -161,11 +204,13 @@ async function runTest() {
   $('start').textContent = 'Stop';
   $('message').textContent = '';
   $('verdict').hidden = true;
+  $('network').hidden = true;
   for (const id of ['ping', 'jitter', 'down', 'up']) $(id).textContent = '–';
   const progress = p => { $('progress').style.width = Math.min(100, p * 100) + '%'; };
   const card = name => { for (const c of document.querySelectorAll('.metric')) c.classList.toggle('active', c.dataset.part === name); };
   try {
     card('ping'); gauge(0, 'Checking ping…'); progress(0);
+    const provider = findProvider(signal); // runs alongside the test
     const delay = await ping(signal);
     $('ping').textContent = delay.ping.toFixed(0);
     $('jitter').textContent = delay.jitter.toFixed(0);
@@ -178,7 +223,7 @@ async function runTest() {
     const up = await measure(uploader(), LIMITS.upBytes, signal, (v, p) => { gauge(v, 'Uploading…'); $('up').textContent = format(v); progress(0.5 + p / 2); });
     $('up').textContent = format(up);
 
-    const result = { time: Date.now(), down, up, ...delay };
+    const result = { time: Date.now(), down, up, ...delay, provider: await provider };
     progress(1);
     gauge(down, 'Download speed');
     verdict(result);

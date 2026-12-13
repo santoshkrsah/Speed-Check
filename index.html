@@ -49,7 +49,13 @@
   th { color:var(--muted); font-weight:500; border-top:0; }
   th:first-child, td:first-child { text-align:left; }
   .head { display:flex; justify-content:space-between; align-items:center; }
-  #clear { font:inherit; font-size:13px; background:none; border:1px solid var(--line); border-radius:8px; color:var(--muted); padding:4px 10px; cursor:pointer; }
+  .small { font:inherit; font-size:13px; background:none; border:1px solid var(--line); border-radius:8px; color:var(--muted); padding:4px 10px; cursor:pointer; }
+  .network { display:flex; flex-wrap:wrap; align-items:center; gap:8px 28px; padding:14px 18px; }
+  .network div { min-width:0; }
+  .network span { display:block; color:var(--muted); font-size:13px; }
+  .network b { overflow-wrap:anywhere; }
+  #showIp { margin-left:auto; }
+  td small { display:block; color:var(--muted); }
   @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:560px) { header, main { padding-inline:10px; } .card { padding:14px; } .metric b { font-size:26px; } }
 </style>
@@ -81,6 +87,12 @@
       <div class="card metric" data-part="ping"><span>Jitter (steadiness)</span><b id="jitter">–</b><small>ms</small></div>
     </div>
 
+    <section class="card network" id="network" hidden>
+      <div><span>Internet provider</span><b id="provider"></b></div>
+      <div><span>IP address</span><b id="ip">Hidden</b></div>
+      <button type="button" class="small" id="showIp">Show IP</button>
+    </section>
+
     <section class="card" id="verdict" hidden>
       <h2 id="verdictTitle"></h2>
       <ul id="checks"></ul>
@@ -88,7 +100,7 @@
     </section>
 
     <section class="card" id="history" hidden>
-      <div class="head"><h2>Your last tests</h2><button type="button" id="clear">Clear</button></div>
+      <div class="head"><h2>Your last tests</h2><button type="button" class="small" id="clear">Clear</button></div>
       <table><thead><tr><th>When</th><th>↓ Mbps</th><th>↑ Mbps</th><th>Ping</th></tr></thead><tbody id="rows"></tbody></table>
     </section>
 
