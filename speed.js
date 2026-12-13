@@ -111,6 +111,7 @@ function gauge(value, label) {
   $('phase').textContent = label;
 }
 
+// The limits below are explained in help.html of the home page: change both together.
 function verdict(r) {
   const checks = [
     ['HD video (YouTube, Netflix)', r.down >= 5],
@@ -119,7 +120,7 @@ function verdict(r) {
     ['Online gaming', r.down >= 10 && r.ping < 60 && r.jitter < 30],
     ['Sending big files', r.up >= 10],
   ];
-  const title = r.down >= 100 ? 'Very fast internet 🚀' : r.down >= 25 ? 'Fast internet 👍' : r.down >= 5 ? 'Okay for everyday use 🙂' : 'Slow internet 🐢';
+  const title = r.down >= 100 ? 'Very fast 🚀' : r.down >= 25 ? 'Fast 👍' : r.down >= 5 ? 'Okay for everyday use 🙂' : 'Slow 🐢';
   $('verdictTitle').textContent = title;
   $('checks').textContent = '';
   for (const [name, ok] of checks) {
