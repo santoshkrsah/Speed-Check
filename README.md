@@ -26,3 +26,5 @@ The page on a computer, with sample numbers.
 - What each use needs for Good or Fair (video, calls, Microsoft Teams, office VPN,
   gaming, files) is in `USES` in `speed.js`.
 - The dark/light button and footer come from `../theme.js` in the Jugaad Box repo.
+- The result icons in `RESULTS` (`speed.js`) are from [Lucide](https://lucide.dev). Their
+  licence is in `LICENSE-lucide.txt`.
