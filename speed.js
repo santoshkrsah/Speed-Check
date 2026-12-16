@@ -149,8 +149,9 @@ function verdict(r) {
     add(item, 'span', 'why', level === 'good' ? use.ok(r) : reason(r, use.good));
     add(item, 'span', 'level', { good: 'Good', fair: 'Fair', bad: 'Not enough' }[level]);
   }
-  $('perSecond').textContent = `At this speed you can download about ${format(r.down / 8)} MB and upload about ${format(r.up / 8)} MB every second.`;
-  $('oneGb').textContent = `A 1 GB movie downloads in about ${duration(8000 / r.down)}.`;
+  $('downMB').textContent = `${format(r.down / 8)} MB`;
+  $('upMB').textContent = `${format(r.up / 8)} MB`;
+  $('movie').textContent = duration(8000 / r.down);
   $('verdict').hidden = false;
 }
 
