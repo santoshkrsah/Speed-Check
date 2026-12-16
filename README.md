@@ -9,4 +9,6 @@ Part of [Jugaad Box](https://github.com/santoshkrsah/Jugaad-Box).
 - The provider name and IP come from `speed.cloudflare.com/meta`. The IP is shown
   only when asked for and is never saved. Short names are in `PROVIDERS`.
 - Time and data limits are in `LIMITS` at the top of `speed.js`.
+- What each use needs for Good or Fair (video, calls, Microsoft Teams, office VPN,
+  gaming, files) is in `USES` in `speed.js`.
 - The dark/light button and footer come from `../theme.js` in the Jugaad Box repo.

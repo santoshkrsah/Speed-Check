@@ -111,25 +111,46 @@ function gauge(value, label) {
   $('phase').textContent = label;
 }
 
-// The limits below are explained in help.html of the home page: change both together.
+// What each use needs. "good" gives ✓, "fair" gives ! (works, with limits), less gives ✗.
+// down and up are the lowest Mbps, ping and jitter the highest ms.
+// Teams, remote desktop, Netflix, YouTube and Zoom numbers follow their help pages; the rest are guides.
+// They are explained in help.html of the home page: change both together.
+const USES = [
+  { name: 'HD video', apps: 'YouTube, Netflix', good: { down: 5 }, fair: { down: 3 }, ok: r => screens(r.down / 5) },
+  { name: '4K video', apps: 'TV, OTT apps', good: { down: 20 }, fair: { down: 15 }, ok: r => screens(r.down / 20) },
+  { name: 'Video calls', apps: 'WhatsApp, Zoom, Google Meet', good: { down: 3, up: 3, ping: 150 }, fair: { down: 1.2, up: 1.2, ping: 300 }, ok: () => 'Clear HD video' },
+  { name: 'Microsoft Teams', apps: 'office meetings', good: { down: 4, up: 2.5, ping: 150, jitter: 30 }, fair: { down: 1.5, up: 1.5, ping: 300, jitter: 50 }, ok: () => 'HD video and screen sharing' },
+  { name: 'Office VPN', apps: 'remote desktop', good: { down: 5, up: 1, ping: 150 }, fair: { down: 1.5, up: 0.5, ping: 200 }, ok: () => 'Smooth work from home' },
+  { name: 'Online gaming', apps: 'BGMI, Valorant', good: { down: 10, ping: 60, jitter: 30 }, fair: { down: 5, ping: 100, jitter: 50 }, ok: () => 'Quick response' },
+  { name: 'Sending big files', apps: 'Drive, email', good: { up: 10 }, fair: { up: 5 }, ok: r => `1 GB in about ${duration(8000 / r.up)}` },
+];
+const screens = n => n >= 10 ? '10+ screens at once' : n >= 2 ? `${Math.floor(n)} screens at once` : '1 screen at a time';
+const duration = s => s < 60 ? `${Math.max(1, Math.round(s))} sec` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} hours`;
+
+const LOWER_IS_BETTER = { ping: 'Ping', jitter: 'Jitter' };
+const misses = (r, limits) => Object.keys(limits).filter(k => k in LOWER_IS_BETTER ? r[k] >= limits[k] : r[k] < limits[k]);
+function reason(r, limits) {
+  return misses(r, limits).map(k => k in LOWER_IS_BETTER
+    ? `${LOWER_IS_BETTER[k]} is ${Math.round(r[k])} ms, best under ${limits[k]} ms`
+    : `${k === 'up' ? 'Upload' : 'Download'} is ${format(r[k])} Mbps, best ${limits[k]} or more`)[0];
+}
+
 function verdict(r) {
-  const checks = [
-    ['HD video (YouTube, Netflix)', r.down >= 5],
-    ['4K video', r.down >= 25],
-    ['Video calls', r.down >= 3 && r.up >= 3 && r.ping < 150],
-    ['Online gaming', r.down >= 10 && r.ping < 60 && r.jitter < 30],
-    ['Sending big files', r.up >= 10],
-  ];
   const title = r.down >= 100 ? 'Very fast 🚀' : r.down >= 25 ? 'Fast 👍' : r.down >= 5 ? 'Okay for everyday use 🙂' : 'Slow 🐢';
   $('verdictTitle').textContent = title;
   $('checks').textContent = '';
-  for (const [name, ok] of checks) {
-    const item = document.createElement('li');
-    item.className = ok ? 'yes' : 'no';
-    item.textContent = `${ok ? '✓' : '✗'} ${name}`;
-    $('checks').append(item);
+  const add = (parent, tag, cls, text) => { const el = document.createElement(tag); el.className = cls; el.textContent = text; parent.append(el); return el; };
+  for (const use of USES) {
+    const level = !misses(r, use.good).length ? 'good' : !misses(r, use.fair).length ? 'fair' : 'bad';
+    const item = add($('checks'), 'li', level, '');
+    add(item, 'span', 'mark', { good: '✓', fair: '!', bad: '✗' }[level]);
+    const name = add(item, 'span', 'use', use.name + ' ');
+    add(name, 'small', '', use.apps);
+    add(item, 'span', 'why', level === 'good' ? use.ok(r) : reason(r, use.good));
+    add(item, 'span', 'level', { good: 'Good', fair: 'Fair', bad: 'Not enough' }[level]);
   }
   $('perSecond').textContent = `At this speed you can download about ${format(r.down / 8)} MB and upload about ${format(r.up / 8)} MB every second.`;
+  $('oneGb').textContent = `A 1 GB movie downloads in about ${duration(8000 / r.down)}.`;
   $('verdict').hidden = false;
 }
 
