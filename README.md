@@ -3,6 +3,20 @@
 Internet speed test (ping, jitter, download, upload) that runs in the browser.
 Part of [Jugaad Box](https://github.com/santoshkrsah/Jugaad-Box).
 
+## Screenshots
+
+The page on a computer, with sample numbers.
+
+**Light mode**
+
+![Speed Check in light mode](screenshots/light.png)
+
+**Dark mode**
+
+![Speed Check in dark mode](screenshots/dark.png)
+
+## Notes
+
 - Measures against Cloudflare's public speed servers
   (`speed.cloudflare.com/__down` and `__up`), so the web host's own speed and
   limits do not affect the result.
