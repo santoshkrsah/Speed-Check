@@ -260,7 +260,7 @@ async function runTest() {
     const result = { time: Date.now(), down, up, ...delay, provider: await provider };
     progress(1);
     gauge(down, 'Download speed');
-    verdict(result);
+    try { verdict(result); } catch { throw new Error('display'); }
     remember(result);
     $('message').textContent = `Test used about ${Math.round(used / 1e6)} MB of data.`;
     $('start').textContent = 'Test again';
@@ -268,6 +268,8 @@ async function runTest() {
     progress(0);
     gauge(0, 'Ready');
     $('message').textContent = e.name === 'AbortError' ? 'Test stopped.'
+      // The browser can pair an older saved page with a newer speed.js, or the reverse.
+      : e.message === 'display' ? 'The test worked, but this page is an older saved copy. Reload the page and test again.'
       : 'The test could not reach the speed server. Check your internet, turn off any ad blocker or VPN for this page, and try again in a minute.';
     $('start').textContent = 'Start';
   } finally {
