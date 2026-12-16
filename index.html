@@ -8,8 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script src="../theme.js"></script>
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --ink:#1b1f2a; --muted:#6b7280; --line:#e5e7eb; --brand:#4f46e5; --on-brand:#fff; --ok:#047857; --ok-tint:#d1fae5; --warn:#92400e; --warn-tint:#fef3c7; --bad:#b91c1c; --bad-tint:#fee2e2; --tile:#eef2ff; }
-  :root[data-theme="dark"] { --bg:#111113; --card:#1a1b1e; --ink:#ededf0; --muted:#a3a6ae; --line:#2e3035; --brand:#5b63e0; --on-brand:#fff; --ok:#4cc38a; --ok-tint:#17352a; --warn:#f5b83d; --warn-tint:#3a2e12; --bad:#f98080; --bad-tint:#3d1f22; --tile:#25273a; }
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1b1f2a; --muted:#6b7280; --line:#e5e7eb; --brand:#4f46e5; --on-brand:#fff; --ok:#047857; --ok-tint:#d1fae5; --warn:#92400e; --warn-tint:#fef3c7; --bad:#b91c1c; --bad-tint:#fee2e2; --tile:#eef2ff; --accent:#4f46e5; }
+  :root[data-theme="dark"] { --bg:#111113; --card:#1a1b1e; --ink:#ededf0; --muted:#a3a6ae; --line:#2e3035; --brand:#5b63e0; --on-brand:#fff; --ok:#4cc38a; --ok-tint:#17352a; --warn:#f5b83d; --warn-tint:#3a2e12; --bad:#f98080; --bad-tint:#3d1f22; --tile:#25273a; --accent:#9ea8ff; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
@@ -52,7 +52,10 @@
   .good { --level:var(--ok); --tint:var(--ok-tint); }
   .fair { --level:var(--warn); --tint:var(--warn-tint); }
   .bad { --level:var(--bad); --tint:var(--bad-tint); }
-  #factsTitle { margin:0 0 8px; }
+  #factsTitle { margin:14px 0 10px; }
+  #factsTitle b { color:var(--accent); }
+  #factsTitle svg { width:18px; height:18px; margin-right:6px; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+  #factsTitle small { margin-left:8px; color:var(--muted); font-size:13px; }
   #facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
   #facts div { padding:10px 12px; background:var(--tile); border-radius:10px; }
   #facts span, #facts small { display:block; color:var(--muted); font-size:13px; }
@@ -77,7 +80,7 @@
     #verdict, #history, .side > .note { order:2; }
   }
   @media (max-width:560px) { header, main { padding-inline:10px; } .card { padding:14px; } .metric b { font-size:26px; } }
-  @media (max-width:560px) { #facts div { padding:8px; } #facts b { font-size:18px; } #facts span, #facts small { font-size:12px; } }
+  @media (max-width:560px) { #factsTitle small { display:block; margin:0; } #facts div { padding:8px; } #facts b { font-size:18px; } #facts span, #facts small { font-size:12px; } }
   @media (max-width:560px) { #checks li { grid-template-columns:22px minmax(0,1fr) auto; } #checks .why { grid-row:2; grid-column:2 / -1; } #checks .use small { display:none; } }
 </style>
 </head>
@@ -116,7 +119,7 @@
 
     <section class="card" id="verdict" hidden>
       <h2>Your Internet connection is <span id="verdictTitle"></span></h2>
-      <p id="factsTitle">Speed you will experience while downloading and uploading files:</p>
+      <p id="factsTitle"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 19a9 9 0 1 1 12.8 0M12 13l4-4"/></svg>Real speed you will experience</b><small>When you download or upload files and folders</small></p>
       <div id="facts">
         <div><span>↓ Download</span><b id="downMB"></b><small>every second</small></div>
         <div><span>↑ Upload</span><b id="upMB"></b><small>every second</small></div>
