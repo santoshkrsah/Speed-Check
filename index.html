@@ -52,6 +52,8 @@
   .good { --level:var(--ok); --tint:var(--ok-tint); }
   .fair { --level:var(--warn); --tint:var(--warn-tint); }
   .bad { --level:var(--bad); --tint:var(--bad-tint); }
+  #verdictIcon { width:20px; height:20px; margin-left:3px; vertical-align:-4px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #verdictIcon.good { color:var(--ok); } #verdictIcon.fair { color:var(--warn); } #verdictIcon.bad { color:var(--bad); }
   #factsTitle { margin:14px 0 10px; }
   #factsTitle b { color:var(--accent); }
   #factsTitle svg { width:18px; height:18px; margin-right:6px; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
@@ -118,7 +120,7 @@
     </div>
 
     <section class="card" id="verdict" hidden>
-      <h2>Your Internet connection is <span id="verdictTitle"></span></h2>
+      <h2>Your Internet connection is <span id="verdictTitle"></span> <svg id="verdictIcon" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></h2>
       <p id="factsTitle"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 19a9 9 0 1 1 12.8 0M12 13l4-4"/></svg>Real speed you will experience</b><small>When you download or upload files and folders</small></p>
       <div id="facts">
         <div><span>↓ Download</span><b id="downMB"></b><small>every second</small></div>

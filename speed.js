@@ -135,9 +135,20 @@ function reason(r, limits) {
     : `${k === 'up' ? 'Upload' : 'Download'} is ${format(r[k])} Mbps, best ${limits[k]} or more`)[0];
 }
 
+// The headline for each download speed: lowest Mbps, words, colour class, icon.
+// The icons are from Lucide (lucide.dev, ISC licence).
+const RESULTS = [
+  [100, 'Very fast', 'good', 'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'],
+  [25, 'Fast', 'good', 'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'],
+  [5, 'Okay for everyday use', 'fair', 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'],
+  [0, 'Slow', 'bad', 'M12 10l2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4ZM4.82 7.9 8 10M15.18 7.9 12 10M16.93 10H20a2 2 0 0 1 0 4H2'],
+];
+
 function verdict(r) {
-  const title = r.down >= 100 ? 'Very fast 🚀' : r.down >= 25 ? 'Fast 👍' : r.down >= 5 ? 'Okay for everyday use 🙂' : 'Slow 🐢';
+  const [, title, level, icon] = RESULTS.find(([from]) => r.down >= from);
   $('verdictTitle').textContent = title;
+  $('verdictIcon').setAttribute('class', level);
+  $('verdictIcon').firstElementChild.setAttribute('d', icon);
   $('checks').textContent = '';
   const add = (parent, tag, cls, text) => { const el = document.createElement(tag); el.className = cls; el.textContent = text; parent.append(el); return el; };
   for (const use of USES) {
