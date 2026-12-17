@@ -101,13 +101,19 @@ function uploader() {
 
 const ARC = 377; // length of the gauge's arc
 const format = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+// From 1000 up the speed is shown in the next unit: 950 Mbps, then 1.20 Gbps.
+const scaled = (v, unit) => v >= 999.5 ? [format(v / 1000), 'G' + unit] : [format(v), 'M' + unit];
+// Writes a speed in its element and the unit in the element after it.
+function showSpeed(id, mbps) {
+  [$(id).textContent, $(id).nextElementSibling.textContent] = scaled(mbps, 'bps');
+}
 
 // The dial is logarithmic, so both slow and fast lines move it visibly.
 function gauge(value, label) {
   const part = Math.min(1, Math.log10(1 + value) / 3);
   $('arc').style.strokeDashoffset = ARC * (1 - part);
   $('needle').style.transform = `rotate(${part * 180 - 90}deg)`;
-  $('live').textContent = format(value);
+  showSpeed('live', value);
   $('phase').textContent = label;
 }
 
@@ -138,7 +144,7 @@ function reason(r, limits) {
 // The headline for each download speed: lowest Mbps, words, colour class, icon.
 // The icons are from Lucide (lucide.dev, ISC licence).
 const RESULTS = [
-  [100, 'Very fast', 'good', 'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'],
+  [100, 'Super fast', 'good', 'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'],
   [25, 'Fast', 'good', 'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'],
   [5, 'Okay for everyday use', 'fair', 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'],
   [0, 'Slow', 'bad', 'M12 10l2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4ZM4.82 7.9 8 10M15.18 7.9 12 10M16.93 10H20a2 2 0 0 1 0 4H2'],
@@ -160,20 +166,22 @@ function verdict(r) {
     add(item, 'span', 'why', level === 'good' ? use.ok(r) : reason(r, use.good));
     add(item, 'span', 'level', { good: 'Good', fair: 'Fair', bad: 'Not enough' }[level]);
   }
-  $('downMB').textContent = `${format(r.down / 8)} MB`;
-  $('upMB').textContent = `${format(r.up / 8)} MB`;
+  $('downMB').textContent = scaled(r.down / 8, 'B').join(' ');
+  $('upMB').textContent = scaled(r.up / 8, 'B').join(' ');
   $('movie').textContent = duration(8000 / r.down);
   $('verdict').hidden = false;
 }
 
 const history_ = () => { try { return JSON.parse(localStorage.getItem('speedHistory')) || []; } catch { return []; } };
+// The table's headings say Mbps, so only a Gbps speed carries its unit.
+const inTable = mbps => { const [number, unit] = scaled(mbps, 'bps'); return unit === 'Mbps' ? number : `${number} ${unit}`; };
 function showHistory(list = history_()) {
   $('history').hidden = !list.length;
   $('rows').textContent = '';
   for (const r of list) {
     const row = document.createElement('tr');
     const when = new Date(r.time).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    for (const text of [when, format(r.down), format(r.up), r.ping.toFixed(0) + ' ms']) {
+    for (const text of [when, inTable(r.down), inTable(r.up), r.ping.toFixed(0) + ' ms']) {
       const cell = document.createElement('td');
       cell.textContent = text;
       row.append(cell);
@@ -239,6 +247,7 @@ async function runTest() {
   $('message').textContent = '';
   $('verdict').hidden = true;
   $('network').hidden = true;
+  for (const id of ['down', 'up']) showSpeed(id, 0); // back to Mbps
   for (const id of ['ping', 'jitter', 'down', 'up']) $(id).textContent = '–';
   const progress = p => { $('progress').style.width = Math.min(100, p * 100) + '%'; };
   const card = name => { for (const c of document.querySelectorAll('.metric')) c.classList.toggle('active', c.dataset.part === name); };
@@ -250,12 +259,12 @@ async function runTest() {
     $('jitter').textContent = delay.jitter.toFixed(0);
 
     card('down');
-    const down = await measure(download, LIMITS.downBytes, signal, (v, p) => { gauge(v, 'Downloading…'); $('down').textContent = format(v); progress(p / 2); });
-    $('down').textContent = format(down);
+    const down = await measure(download, LIMITS.downBytes, signal, (v, p) => { gauge(v, 'Downloading…'); showSpeed('down', v); progress(p / 2); });
+    showSpeed('down', down);
 
     card('up');
-    const up = await measure(uploader(), LIMITS.upBytes, signal, (v, p) => { gauge(v, 'Uploading…'); $('up').textContent = format(v); progress(0.5 + p / 2); });
-    $('up').textContent = format(up);
+    const up = await measure(uploader(), LIMITS.upBytes, signal, (v, p) => { gauge(v, 'Uploading…'); showSpeed('up', v); progress(0.5 + p / 2); });
+    showSpeed('up', up);
 
     const result = { time: Date.now(), down, up, ...delay, provider: await provider };
     progress(1);
