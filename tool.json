@@ -1,5 +1,6 @@
 {
   "name": "Speed Check",
   "description": "Check your internet download and upload speed in one click.",
-  "icon": "favicon.svg"
+  "icon": "favicon.svg",
+  "category": ["Internet"]
 }
