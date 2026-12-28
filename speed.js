@@ -97,23 +97,141 @@ function uploader() {
   };
 }
 
+/* ---------- Rolling numbers ---------- */
+
+// Every number on the dial and the cards glides to its new value on a spring, and each digit
+// is a wheel of 0-9 that rolls up or down, like a car's meter. The needle and arc follow the
+// big number. The owner chose this look from samples (December 2026), as in Speedometer.
+const SPRING = { number: 6, wheel: 8 };  // higher follows faster; both settle without overshoot
+const PLACES = [3, 2, 1, 0, -1, -2];     // thousands down to hundredths
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const active = new Set();
+let frame = 0, lastFrame = 0;
+
+function wake(r) {
+  active.add(r);
+  if (!frame) { lastFrame = performance.now(); frame = requestAnimationFrame(step); }
+}
+function step(now) {
+  frame = 0;
+  let left = Math.min(1, (now - lastFrame) / 1000);  // a hidden tab pauses frames; do not jump far
+  lastFrame = now;
+  while (left > 0) { const dt = Math.min(0.016, left); for (const r of active) r.tick(dt); left -= dt; }
+  for (const r of active) if (!r.draw()) active.delete(r);
+  if (active.size) frame = requestAnimationFrame(step);
+}
+
+// fmt(value) gives [text, unit]. The unit goes into the element after el (null leaves it); a new
+// unit (Mbps to Gbps) shows at once, without rolling. onDraw(x) gets every shown value.
+function roller(el, fmt, onDraw) {
+  const make = (cls, text) => { const s = document.createElement('span'); if (cls) s.className = cls; if (text) s.textContent = text; return s; };
+  const box = make('wheels'), dash = make('dash', '–'), sr = make('sr'), point = make('point', '.');
+  box.setAttribute('aria-hidden', 'true');
+  const cols = new Map();
+  for (const k of PLACES) {
+    if (k === -1) box.append(point);
+    const c = make('wheel'), strip = make('strip');
+    for (let i = 0; i <= 10; i++) { const s = make('', String(i % 10)); s.style.top = i + 'em'; strip.append(s); }  // 9 rolls on into 0
+    c.append(strip); box.append(c);
+    cols.set(k, { el: c, strip, digit: 0, goal: 0, pos: 0, vel: 0, drawn: -1 });
+  }
+  el.textContent = '';
+  el.append(box, dash, sr);
+  fitDigits(el);
+  const unitEl = el.nextElementSibling;
+  let target = 0, x = 0, vel = 0, unit = null, shown = null;
+
+  function show(text, snap) {
+    if (text === shown && !snap) return;
+    const dec = (text.split('.')[1] || '').length, n = Math.round(parseFloat(text) * 10 ** dec);
+    const up = shown === null || parseFloat(text) >= parseFloat(shown);
+    shown = text;
+    point.hidden = dec === 0;
+    for (const [k, c] of cols) {
+      const visible = k < 0 ? -k <= dec : k === 0 || n >= 10 ** (k + dec);
+      const d = Math.floor(n / 10 ** (k + dec)) % 10;
+      c.el.hidden = !visible;
+      if (snap || !visible) { c.digit = c.goal = c.pos = d; c.vel = 0; continue; }
+      if (d === c.digit) continue;
+      c.goal += up ? (d - c.digit + 10) % 10 : -((c.digit - d + 10) % 10);
+      c.digit = d;
+    }
+  }
+  function draw(snap) {
+    let [text, u] = fmt(Math.max(0, x));
+    if (unit && u && u !== unit) text = fmt(target)[0];  // never show a number under the wrong unit
+    show(text, snap);
+    onDraw?.(x);
+    let busy = Math.abs(target - x) > target * 1e-4 + 1e-3 || Math.abs(vel) > 1e-3;
+    for (const c of cols.values()) {
+      if (Math.abs(c.goal - c.pos) < 0.001 && Math.abs(c.vel) < 0.01) { c.pos = c.goal; c.vel = 0; } else busy = true;
+      const off = ((c.pos % 10) + 10) % 10;
+      if (Math.abs(off - c.drawn) > 0.001) { c.strip.style.transform = `translateY(${-off}em)`; c.drawn = off; }
+    }
+    if (!busy) { x = target; vel = 0; }
+    return busy;
+  }
+  const r = {
+    tick(dt) {
+      const w = SPRING.number, ww = SPRING.wheel ** 2, w2 = 2 * SPRING.wheel;
+      vel += (w * w * (target - x) - 2 * w * vel) * dt;
+      x += vel * dt;
+      for (const c of cols.values()) { c.vel += (ww * (c.goal - c.pos) - w2 * c.vel) * dt; c.pos += c.vel * dt; }
+    },
+    draw: () => draw(false),
+    // A value to glide to, or null for a dash. snap shows it at once.
+    set(value, snap = false) {
+      el.classList.toggle('blank', value === null);
+      if (value === null) value = 0, snap = true;
+      const [text, u] = fmt(value);
+      if (u && u !== unit) { if (unit) snap = true; unit = u; if (unitEl) unitEl.textContent = u; }
+      target = value;
+      el.dataset.value = el.classList.contains('blank') ? '–' : text;
+      sr.textContent = el.classList.contains('blank') ? '' : text;
+      if (snap || calm.matches) { x = value; vel = 0; draw(true); return; }
+      wake(r);
+    },
+  };
+  return r;
+}
+
+// Each wheel is as wide as the widest digit in the phone's own font (an iPhone's is wider).
+function fitDigits(el) {
+  const cs = getComputedStyle(el), probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;letter-spacing:0;font-variant-numeric:tabular-nums';
+  probe.style.fontFamily = cs.fontFamily; probe.style.fontWeight = cs.fontWeight;
+  document.body.append(probe);
+  let widest = 0;
+  for (let d = 0; d <= 9; d++) { probe.textContent = d; widest = Math.max(widest, probe.getBoundingClientRect().width); }
+  probe.remove();
+  if (widest > 0) el.style.setProperty('--digit', (widest / 100 + 0.02).toFixed(3) + 'em');
+}
+
 /* ---------- Screen ---------- */
 
 const ARC = 377; // length of the gauge's arc
 const format = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
 // From 1000 up the speed is shown in the next unit: 950 Mbps, then 1.20 Gbps.
 const scaled = (v, unit) => v >= 999.5 ? [format(v / 1000), 'G' + unit] : [format(v), 'M' + unit];
-// Writes a speed in its element and the unit in the element after it.
-function showSpeed(id, mbps) {
-  [$(id).textContent, $(id).nextElementSibling.textContent] = scaled(mbps, 'bps');
-}
+const asSpeed = v => scaled(v, 'bps'), asMs = v => [v.toFixed(0), null];
 
 // The dial is logarithmic, so both slow and fast lines move it visibly.
-function gauge(value, label) {
-  const part = Math.min(1, Math.log10(1 + value) / 3);
+function dial(value) {
+  const part = Math.min(1, Math.log10(1 + Math.max(0, value)) / 3);
   $('arc').style.strokeDashoffset = ARC * (1 - part);
   $('needle').style.transform = `rotate(${part * 180 - 90}deg)`;
-  showSpeed('live', value);
+}
+
+const nums = {
+  live: roller($('live'), asSpeed, dial),
+  down: roller($('down'), asSpeed), up: roller($('up'), asSpeed),
+  ping: roller($('ping'), asMs), jitter: roller($('jitter'), asMs),
+};
+// Shows a speed in a card (down or up); snap skips the rolling.
+const showSpeed = (id, mbps, snap) => nums[id].set(mbps, snap);
+
+function gauge(value, label, snap) {
+  nums.live.set(value, snap);
   $('phase').textContent = label;
 }
 
@@ -247,16 +365,15 @@ async function runTest() {
   $('message').textContent = '';
   $('verdict').hidden = true;
   $('network').hidden = true;
-  for (const id of ['down', 'up']) showSpeed(id, 0); // back to Mbps
-  for (const id of ['ping', 'jitter', 'down', 'up']) $(id).textContent = '–';
+  for (const id of ['ping', 'jitter', 'down', 'up']) nums[id].set(null); // a dash, and back to Mbps
   const progress = p => { $('progress').style.width = Math.min(100, p * 100) + '%'; };
   const card = name => { for (const c of document.querySelectorAll('.metric')) c.classList.toggle('active', c.dataset.part === name); };
   try {
     card('ping'); gauge(0, 'Checking ping…'); progress(0);
     const provider = findProvider(signal); // runs alongside the test
     const delay = await ping(signal);
-    $('ping').textContent = delay.ping.toFixed(0);
-    $('jitter').textContent = delay.jitter.toFixed(0);
+    nums.ping.set(delay.ping);
+    nums.jitter.set(delay.jitter);
 
     card('down');
     const down = await measure(download, LIMITS.downBytes, signal, (v, p) => { gauge(v, 'Downloading…'); showSpeed('down', v); progress(p / 2); });
@@ -287,7 +404,8 @@ async function runTest() {
   }
 }
 
+for (const id of ['ping', 'jitter', 'down', 'up']) nums[id].set(null);
 $('start').onclick = runTest;
 $('clear').onclick = () => { try { localStorage.removeItem('speedHistory'); } catch {} showHistory([]); };
-gauge(0, 'Ready');
+gauge(0, 'Ready', true);
 showHistory();
