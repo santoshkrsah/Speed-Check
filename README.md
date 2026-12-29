@@ -1,6 +1,6 @@
 # Speed Check
 
-**Live (test site):** <https://tools.infy.click/Speed-Check/>
+**Live (test site):** <https://tools.infy.click/Speed-Check/> · [How to use it](https://tools.infy.click/help.html#Speed-Check)
 
 Internet speed test (ping, jitter, download, upload) that runs in the browser.
 Part of [Jugaad Box](https://github.com/santoshkrsah/Jugaad-Box).
