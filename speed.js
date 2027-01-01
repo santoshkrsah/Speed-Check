@@ -102,6 +102,10 @@ function uploader() {
 // Every number on the dial and the cards glides to its new value on a spring, and each digit
 // is a wheel of 0-9 that rolls up or down, like a car's meter. The needle and arc follow the
 // big number. The owner chose this look from samples (December 2026), as in Speedometer.
+// The four cards (Download, Upload, Ping, Jitter) count through the numbers as plain text instead
+// (plain), and while a speed is measured they go on the way it was going until the next reading
+// comes, as Speedometer's number does: the owner chose this for the cards (sample B2, January 2027).
+// The dial keeps its wheels.
 const SPRING = { number: 6, wheel: 8 };  // higher follows faster; both settle without overshoot
 const PLACES = [3, 2, 1, 0, -1, -2];     // thousands down to hundredths
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -115,20 +119,22 @@ function wake(r) {
 function step(now) {
   frame = 0;
   let left = Math.min(1, (now - lastFrame) / 1000);  // a hidden tab pauses frames; do not jump far
+  let t = now - left * 1000;
   lastFrame = now;
-  while (left > 0) { const dt = Math.min(0.016, left); for (const r of active) r.tick(dt); left -= dt; }
+  while (left > 0) { const dt = Math.min(0.016, left); t += dt * 1000; for (const r of active) r.tick(dt, t); left -= dt; }
   for (const r of active) if (!r.draw()) active.delete(r);
   if (active.size) frame = requestAnimationFrame(step);
 }
 
 // fmt(value) gives [text, unit]. The unit goes into the element after el (null leaves it); a new
-// unit (Mbps to Gbps) shows at once, without rolling. onDraw(x) gets every shown value.
-function roller(el, fmt, onDraw) {
+// unit (Mbps to Gbps) shows at once, without rolling. onDraw(x) gets every shown value. plain: the
+// number counts as text, without wheels.
+function roller(el, fmt, onDraw, plain = false) {
   const make = (cls, text) => { const s = document.createElement('span'); if (cls) s.className = cls; if (text) s.textContent = text; return s; };
-  const box = make('wheels'), dash = make('dash', '–'), sr = make('sr'), point = make('point', '.');
+  const box = make(plain ? 'count' : 'wheels'), dash = make('dash', '–'), sr = make('sr'), point = make('point', '.');
   box.setAttribute('aria-hidden', 'true');
   const cols = new Map();
-  for (const k of PLACES) {
+  for (const k of plain ? [] : PLACES) {
     if (k === -1) box.append(point);
     const c = make('wheel'), strip = make('strip');
     for (let i = 0; i <= 10; i++) { const s = make('', String(i % 10)); s.style.top = i + 'em'; strip.append(s); }  // 9 rolls on into 0
@@ -137,12 +143,16 @@ function roller(el, fmt, onDraw) {
   }
   el.textContent = '';
   el.append(box, dash, sr);
-  fitDigits(el);
+  if (!plain) fitDigits(el);
   const unitEl = el.nextElementSibling;
   let target = 0, x = 0, vel = 0, unit = null, shown = null;
+  // the trend: how fast the value changes (per ms), when it was last set, and the time between readings
+  let rate = 0, readAt = 0, every = 0;
+  const goal = t => rate ? Math.max(0, target + rate * Math.min(every, Math.max(0, t - readAt))) : target;
 
   function show(text, snap) {
     if (text === shown && !snap) return;
+    if (plain) { shown = text; box.textContent = text; return; }
     const dec = (text.split('.')[1] || '').length, n = Math.round(parseFloat(text) * 10 ** dec);
     const up = shown === null || parseFloat(text) >= parseFloat(shown);
     shown = text;
@@ -162,27 +172,33 @@ function roller(el, fmt, onDraw) {
     if (unit && u && u !== unit) text = fmt(target)[0];  // never show a number under the wrong unit
     show(text, snap);
     onDraw?.(x);
-    let busy = Math.abs(target - x) > target * 1e-4 + 1e-3 || Math.abs(vel) > 1e-3;
+    const now = performance.now(), end = goal(now);
+    let busy = Math.abs(end - x) > end * 1e-4 + 1e-3 || Math.abs(vel) > 1e-3 || (rate !== 0 && now - readAt < every);
     for (const c of cols.values()) {
       if (Math.abs(c.goal - c.pos) < 0.001 && Math.abs(c.vel) < 0.01) { c.pos = c.goal; c.vel = 0; } else busy = true;
       const off = ((c.pos % 10) + 10) % 10;
       if (Math.abs(off - c.drawn) > 0.001) { c.strip.style.transform = `translateY(${-off}em)`; c.drawn = off; }
     }
-    if (!busy) { x = target; vel = 0; }
+    if (!busy) { x = end; vel = 0; }
     return busy;
   }
   const r = {
-    tick(dt) {
+    tick(dt, t) {
       const w = SPRING.number, ww = SPRING.wheel ** 2, w2 = 2 * SPRING.wheel;
-      vel += (w * w * (target - x) - 2 * w * vel) * dt;
+      vel += (w * w * (goal(t) - x) - 2 * w * vel) * dt;
       x += vel * dt;
       for (const c of cols.values()) { c.vel += (ww * (c.goal - c.pos) - w2 * c.vel) * dt; c.pos += c.vel * dt; }
     },
     draw: () => draw(false),
-    // A value to glide to, or null for a dash. snap shows it at once.
-    set(value, snap = false) {
+    // A value to glide to, or null for a dash. snap shows it at once. moving: one of a stream of
+    // readings while a speed is measured, so the number follows their trend.
+    set(value, snap = false, moving = false) {
       el.classList.toggle('blank', value === null);
       if (value === null) value = 0, snap = true;
+      const now = performance.now(), gap = now - readAt;
+      if (moving && !snap && target > 0 && gap > 30 && gap < 2000) { rate = 0.6 * (value - target) / gap + 0.4 * rate; every = Math.min(1000, gap); }
+      else rate = 0;
+      readAt = now;
       const [text, u] = fmt(value);
       if (u && u !== unit) { if (unit) snap = true; unit = u; if (unitEl) unitEl.textContent = u; }
       target = value;
@@ -224,11 +240,11 @@ function dial(value) {
 
 const nums = {
   live: roller($('live'), asSpeed, dial),
-  down: roller($('down'), asSpeed), up: roller($('up'), asSpeed),
-  ping: roller($('ping'), asMs), jitter: roller($('jitter'), asMs),
+  down: roller($('down'), asSpeed, null, true), up: roller($('up'), asSpeed, null, true),
+  ping: roller($('ping'), asMs, null, true), jitter: roller($('jitter'), asMs, null, true),
 };
-// Shows a speed in a card (down or up); snap skips the rolling.
-const showSpeed = (id, mbps, snap) => nums[id].set(mbps, snap);
+// Shows a speed in a card (down or up); snap skips the rolling, moving follows the readings' trend.
+const showSpeed = (id, mbps, snap, moving) => nums[id].set(mbps, snap, moving);
 
 function gauge(value, label, snap) {
   nums.live.set(value, snap);
@@ -376,11 +392,11 @@ async function runTest() {
     nums.jitter.set(delay.jitter);
 
     card('down');
-    const down = await measure(download, LIMITS.downBytes, signal, (v, p) => { gauge(v, 'Downloading…'); showSpeed('down', v); progress(p / 2); });
+    const down = await measure(download, LIMITS.downBytes, signal, (v, p) => { gauge(v, 'Downloading…'); showSpeed('down', v, false, true); progress(p / 2); });
     showSpeed('down', down);
 
     card('up');
-    const up = await measure(uploader(), LIMITS.upBytes, signal, (v, p) => { gauge(v, 'Uploading…'); showSpeed('up', v); progress(0.5 + p / 2); });
+    const up = await measure(uploader(), LIMITS.upBytes, signal, (v, p) => { gauge(v, 'Uploading…'); showSpeed('up', v, false, true); progress(0.5 + p / 2); });
     showSpeed('up', up);
 
     const result = { time: Date.now(), down, up, ...delay, provider: await provider };
